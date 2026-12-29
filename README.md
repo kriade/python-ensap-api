@@ -11,8 +11,11 @@ The set is made in Python ​​and allows you to authenticate on the site and a
 
 ## Status
 
-⚠️ The project is being modernised and **does not work yet** with the current ENSAP website, which changed its login
-(captcha). See the [audit and plan](docs/PLAN.md) (in French).
+⚠️ Modernisation in progress. Login and document listing were validated against the current website (v12) on 2026-12-29.
+**PDF download is not validated yet**, because of an outage on the ENSAP side that day.
+See the [audit and plan](docs/PLAN.md) (in French).
+
+ENSAP requires a captcha: you type it yourself at each login. The site locks access after 3 failed logins.
 
 ## Development
 
@@ -25,10 +28,39 @@ uv run ruff check && uv run ruff format --check
 uv run mypy
 ```
 
-## Example
+## Usage
 
-An example of use is available in this [directory](example/download_all_files.py)
+```sh
+uv run example/download.py ~/Documents/ensap               # everything not downloaded yet
+uv run example/download.py ~/Documents/ensap --last-month  # previous month only
+```
 
+As a library:
+
+```python
+from pathlib import Path
+from ensap import EnsapClient, save_document
+
+with EnsapClient() as client:  # logs out automatically
+    captcha = client.get_captcha()  # show captcha.image (PNG) to the user
+    client.login(identifier, password, captcha, code)
+    for document in client.list_documents(2026):
+        save_document(document, client.download(document), Path("documents"))
+```
+
+### Migrating from `Connector`
+
+`Connector` has been removed: a password alone is no longer enough to log in.
+
+| Before | Now |
+|---|---|
+| `is_authenticate(user, password)` returned a boolean | `get_captcha()` then `login(...)`, which raises an error on failure |
+| `get_years()` | `list_years()` |
+| `fetch_files(year)` and `parse_documents(files)` | `list_documents(year)` |
+| `filter_by_month(docs, month)` | compare `document.month` |
+| `save_file(docs, folder)` | `download(document)` and `save_document(document, content, folder)` |
+
+Files are now stored as `2024/2024-01_bulletin_1a2b3c4d.pdf`. Previously downloaded files are not recognised.
 
 ## Licence
 

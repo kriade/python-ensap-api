@@ -6,10 +6,9 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENCE"]
 requires-python = ">=3.13"
-# Dépendances de l'ancien connecteur, remplacées par httpx et pydantic en phase 2.
 dependencies = [
-    "dateparser>=1.2",
-    "requests>=2.32",
+    "httpx>=0.28,<1",
+    "pydantic>=2.12,<3",
 ]
 
 [dependency-groups]
@@ -28,8 +27,6 @@ module-name = "ensap"
 
 [tool.ruff]
 line-length = 100
-# Code d'origine, réécrit en phase 2 : retirer ces exclusions à ce moment-là.
-extend-exclude = ["src/ensap/connector.py", "example"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "S", "PTH", "RUF"]
@@ -37,21 +34,15 @@ ignore = ["RUF001", "RUF002", "RUF003"] # ponctuation et accents français
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106"]
-"scripts/*" = ["S603", "S607"] # appel fixe de « open » sous macOS
+"{scripts,example}/*" = ["S603", "S607"] # appel fixe de « open » sous macOS
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
-
-[[tool.mypy.overrides]]
-module = ["ensap.connector", "test_connector", "tests.test_connector"] # réécrits en phase 2
-ignore_errors = true
-
-[[tool.mypy.overrides]]
-module = ["dateparser.*", "requests.*"]
-ignore_missing_imports = true
+files = ["src", "tests", "example"]
+mypy_path = "tests"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
 xfail_strict = true

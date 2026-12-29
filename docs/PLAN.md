@@ -110,6 +110,12 @@ documents et la lecture des bulletins (licence MIT).
 - Fixtures fictives uniquement ; test contre le site réel séparé et lancé à la main.
 - **Fini quand** la bibliothèque reproduit le parcours de la phase 0.
 
+- **Réalisé le 2026-12-29**, sauf validation réelle : la bibliothèque est testée sur un faux site, et le vrai n'a servi
+  qu'au captcha. `respx` n'a pas été nécessaire. Reste à vérifier quand ENSAP sera rétabli :
+  - le téléchargement d'un PDF (une redirection est aujourd'hui traitée comme un incident) ;
+  - la stabilité de `documentUuid` d'une session à l'autre : le nom des fichiers et `sync` en dépendent ;
+  - le format réel de `libelle1`, d'où vient le mois, pour chaque type de document.
+
 ### Phase 3 : ligne de commande
 - `ensap login`, `logout`, `status`, `list`, `download`, `sync`.
 - Filtres `--year`, `--month`, `--type`, `--last-month` ; `--dry-run` et `--json`.
