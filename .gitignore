@@ -10,3 +10,17 @@ __pycache__/
 
 # custom script
 my_script.py
+
+
+# Sorties de la phase 0 (PDF personnels)
+phase0-sortie/
+
+# Environnement et outils Python
+.venv/
+dist/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
