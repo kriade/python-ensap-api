@@ -1,3 +1,4 @@
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -78,7 +79,8 @@ def test_enregistrement(tmp_path: Path) -> None:
     path = save_document(document(), PDF, tmp_path / "ensap")
 
     assert path.read_bytes() == PDF
-    assert path.stat().st_mode & 0o777 == 0o600
+    if sys.platform != "win32":
+        assert path.stat().st_mode & 0o777 == 0o600
     assert list(path.parent.iterdir()) == [path]
 
 

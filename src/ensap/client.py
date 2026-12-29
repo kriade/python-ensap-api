@@ -5,7 +5,7 @@ import binascii
 import contextlib
 import re
 from types import TracebackType
-from typing import Any, Self
+from typing import Any, Self, TypedDict
 from urllib.parse import quote
 
 import httpx
@@ -24,7 +24,8 @@ from ensap.errors import (
 )
 from ensap.models import Captcha, Document
 
-BASE_URL = "https://ensap.gouv.fr"
+DOMAIN = "ensap.gouv.fr"
+BASE_URL = f"https://{DOMAIN}"
 LOGIN_SUCCESS = 60
 # La préparation d'un PDF par le site peut dépasser 30 secondes.
 DOWNLOAD_TIMEOUT = httpx.Timeout(30, read=120)
@@ -41,13 +42,26 @@ _DOCUMENTS = TypeAdapter(list[Document])
 _YEARS = TypeAdapter(list[int])
 
 
+class Cookie(TypedDict):
+    name: str
+    value: str
+    path: str
+
+
 class EnsapClient:
     """Session ENSAP. À utiliser avec « with » : la déconnexion est alors automatique.
 
     Aucune requête n'est réessayée et aucune redirection n'est suivie.
+
+    Pour garder la session d'un programme à l'autre, conserver export_cookies(), appeler
+    close() au lieu d'utiliser « with », puis passer ces cookies au client suivant.
     """
 
-    def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        transport: httpx.BaseTransport | None = None,
+        cookies: list[Cookie] | None = None,
+    ) -> None:
         self._http = httpx.Client(
             base_url=BASE_URL,
             timeout=30,
@@ -55,7 +69,9 @@ class EnsapClient:
             headers={"Accept": "application/json"},
             transport=transport,
         )
-        self._logged_in = False
+        for cookie in cookies or []:
+            self._http.cookies.set(cookie["name"], cookie["value"], DOMAIN, cookie["path"])
+        self._logged_in = bool(cookies)
 
     def __enter__(self) -> Self:
         return self
@@ -76,6 +92,14 @@ class EnsapClient:
     def close(self) -> None:
         """Ferme les connexions réseau sans déconnecter la session."""
         self._http.close()
+
+    def export_cookies(self) -> list[Cookie]:
+        """Cookies de session. Ils donnent accès au compte : à garder secrets."""
+        return [
+            Cookie(name=cookie.name, value=cookie.value, path=cookie.path)
+            for cookie in self._http.cookies.jar
+            if cookie.value and cookie.domain == DOMAIN
+        ]
 
     def get_captcha(self) -> Captcha:
         """Demande un nouveau captcha, à faire recopier par l'utilisateur."""

@@ -50,6 +50,7 @@ class FakeSite:
         self.requests: list[httpx.Request] = []
         self.overrides: dict[str, Handler] = {}
         self.logged_in = False
+        self.captcha_image = b"\x89PNG fictif"
 
     def reply(self, path: str, response: httpx.Response) -> None:
         self.overrides[path] = lambda _request: response
@@ -67,7 +68,7 @@ class FakeSite:
         if path == CAPTCHA:
             body = {
                 "uuid": CAPTCHA_UUID,
-                "image": twice_b64(b"\x89PNG fictif"),
+                "image": twice_b64(self.captcha_image),
                 "audio": twice_b64(b"RIFF fictif"),
             }
             return httpx.Response(200, json=body)
@@ -98,7 +99,8 @@ class FakeSite:
             case "/prive/listeranneeremunerationpaie/v1":
                 return httpx.Response(200, json={"listeAnnee": [2024, 2023]})
             case "/prive/remunerationpaie/v1":
-                return httpx.Response(200, json=[raw_document()])
+                year = request.url.params["annee"]
+                return httpx.Response(200, json=[raw_document()] if year == "2024" else [])
             case "/prive/telechargerremunerationpaie/v1":
                 return httpx.Response(200, content=PDF)
             case "/prive/verifiersession/v1":

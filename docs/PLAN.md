@@ -77,14 +77,14 @@ documents et la lecture des bulletins (licence MIT).
   automatique : ce serait contourner une protection du site. Conséquence : pas de synchronisation sans présence humaine,
   sauf pendant la durée de vie d'une session (à mesurer).
 - **Python 3.13 minimum**, testé sur 3.13, 3.14 et 3.15. `uv`, `pyproject.toml`, `uv.lock`, organisation `src/ensap/`.
-- **Dépendances** : `httpx`, `pydantic`, `typer`, `rich`, `keyring`. `dateparser` disparaît (table des 12 mois).
+- **Dépendances** : `httpx`, `pydantic`, `typer`, `pillow`, `platformdirs`. `dateparser` disparaît (table des 12 mois).
 - **Développement** : `pytest`, `respx`, `ruff`, `mypy`.
-- **Secrets** : mot de passe saisi ou lu dans le trousseau du système. Jamais en argument, en fichier ou dans les logs.
+- **Secrets** : mot de passe saisi à chaque connexion et jamais enregistré. Jamais en argument, en fichier ou dans les logs.
 
 ## 5. Plan d'exécution
 
 ### Phase 0 : valider la connexion (bloquante)
-- Script minimal (`scripts/phase0_connexion.py`) : captcha, connexion, habilitation, liste d'une année, un téléchargement, déconnexion.
+- Script minimal (retiré depuis, remplacé par la commande `ensap`) : captcha, connexion, habilitation, liste d'une année, un téléchargement, déconnexion.
 - Lancé par le propriétaire du compte dans son terminal, une tentative à la fois.
 - Relever sans donnée personnelle : structure des réponses, cookies, besoin du jeton XSRF, durée de session.
 - **Fini quand** un PDF valide est téléchargé. Sinon, étudier une connexion dans un vrai navigateur.
@@ -117,10 +117,22 @@ documents et la lecture des bulletins (licence MIT).
   - le format réel de `libelle1`, d'où vient le mois, pour chaque type de document.
 
 ### Phase 3 : ligne de commande
-- `ensap login`, `logout`, `status`, `list`, `download`, `sync`.
-- Filtres `--year`, `--month`, `--type`, `--last-month` ; `--dry-run` et `--json`.
-- `sync` ne télécharge que les nouveaux documents ; barre de progression, résumé, codes de sortie documentés.
-- **Fini quand** un second `sync` ne retélécharge rien.
+- Exigence du 2026-12-29 : PC sous Windows, macOS et Linux. Serveur sans écran : souhaité, non bloquant.
+- `ensap login`, `logout`, `status`, `list`, `sync` (documents manquants, avec filtres), `download` (par identifiant).
+- Session gardée dans un fichier privé, identique sur tous les systèmes. Pas de trousseau : absent des serveurs.
+- Captcha ouvert dans la visionneuse du système, sinon dessiné en braille dans le terminal.
+- **Réalisé le 2026-12-29**, sauf validation réelle. Tests passés sous macOS et Linux ; sous Windows, seuls le typage
+  et la disponibilité des paquets sont vérifiés, la CI reste à lancer.
+- La durée réelle d'une session se relève avec `ensap status`.
+
+### Phase 3 bis : connexion à distance par Discord (proposée)
+- But : `ensap login --via discord` sur un serveur. Le bot envoie l'image, l'utilisateur répond, le script continue.
+- Un bot est nécessaire : un webhook ne sait pas lire les réponses. Message privé plutôt que canal partagé.
+- Seule la réponse de l'utilisateur autorisé (identifiant Discord configuré) au message du captcha est acceptée.
+- Seuls l'image et les caractères du captcha passent par Discord, jamais le NIR, le mot de passe ni un document.
+- NIR, mot de passe et jeton du bot : lus dans des fichiers secrets du serveur, à protéger comme le compte lui-même.
+- Délai d'attente limité, une seule tentative de connexion par exécution.
+- Interface commune « présenter un captcha, obtenir une réponse », pour ajouter ensuite Telegram ou autre.
 
 ### Phase 4 : usage par les LLM
 - `AGENTS.md` : source commune (architecture, commandes, règles de sécurité). `CLAUDE.md` court qui l'importe.

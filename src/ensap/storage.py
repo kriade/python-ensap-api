@@ -21,8 +21,17 @@ def document_path(document: Document, folder: Path) -> Path:
 
 
 def save_document(document: Document, content: bytes, folder: Path) -> Path:
-    """Écrit le PDF en une opération atomique, lisible par l'utilisateur seul."""
+    """Enregistre le PDF et renvoie son chemin."""
     target = document_path(document, folder)
+    write_private(target, content)
+    return target
+
+
+def write_private(target: Path, content: bytes) -> None:
+    """Écrit un fichier en une opération atomique, lisible par l'utilisateur seul.
+
+    Sous Windows, la protection vient des droits du dossier de l'utilisateur.
+    """
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     # mkstemp crée le fichier avec les droits 0600.
     descriptor, name = tempfile.mkstemp(dir=target.parent, prefix=".ensap-", suffix=".part")
@@ -36,4 +45,3 @@ def save_document(document: Document, content: bytes, folder: Path) -> Path:
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
-    return target

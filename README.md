@@ -30,10 +30,25 @@ uv run mypy
 
 ## Usage
 
+Works on Windows, macOS and Linux. With [uv](https://docs.astral.sh/uv/), from a clone of this repository:
+
 ```sh
-uv run example/download.py ~/Documents/ensap               # everything not downloaded yet
-uv run example/download.py ~/Documents/ensap --last-month  # previous month only
+uv run ensap login               # asks for your number, password and the captcha
+uv run ensap list --year 2026
+uv run ensap sync                # downloads whatever is missing
+uv run ensap sync --last-month
+uv run ensap download 1a2b3c4d   # id shown by "ensap list"
+uv run ensap status
+uv run ensap logout
 ```
+
+Files go to `Documents/ensap`, or to `--folder` / `ENSAP_FOLDER`. `list`, `sync`, `download` and `status` accept
+`--json`. Exit codes: 0 success, 1 error, 2 wrong usage, 3 login required, 4 site unavailable.
+
+`login` opens the captcha in your image viewer. Without a desktop (SSH, server) it is drawn in the terminal.
+
+Your password is never stored. The session cookies are kept in a private file of your user profile until they expire
+or you run `ensap logout`: anyone who can read that file can access your account during that time.
 
 As a library:
 
