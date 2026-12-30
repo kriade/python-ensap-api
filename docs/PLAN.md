@@ -98,7 +98,7 @@ documents et la lecture des bulletins (licence MIT).
 
 ### Phase 1 : socle technique
 - `pyproject.toml`, `uv.lock`, `src/ensap/`, `ruff`, `mypy`, `pytest`, `.gitignore` complété.
-- CI GitHub Actions sur les trois versions de Python, sans accès au site réel.
+- Pas de CI (décidé le 2026-12-30) : les contrôles se lancent à la main.
 - **Fini quand** `uv sync && uv run pytest` passe sur un clone neuf.
 - **Réalisé le 2026-12-29** sur la branche `modernisation`. L'ancien connecteur est déplacé sans modification et exclu
   de `ruff` et `mypy` ; trois défauts connus sont décrits par des tests `xfail` stricts, à lever en phase 2.
@@ -124,7 +124,7 @@ documents et la lecture des bulletins (licence MIT).
 - Captcha ouvert dans la visionneuse du système, sinon dessiné en braille dans le terminal (secours).
 - **Réalisé, et validé en réel par le propriétaire du compte le 2026-12-30** : connexion, liste, téléchargement, second
   `sync` sans retéléchargement, y compris après reconnexion. Tests passés sous macOS et Linux ; sous Windows, seuls le typage
-  et la disponibilité des paquets sont vérifiés, la CI reste à lancer.
+  et la disponibilité des paquets sont vérifiés, l'exécution reste à essayer.
 - La durée réelle d'une session se relève avec `ensap status`.
 
 ### Phase 4 : usage par les LLM
