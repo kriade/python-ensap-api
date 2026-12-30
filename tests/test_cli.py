@@ -72,6 +72,20 @@ def test_parcours_complet(terminal: Terminal, site: FakeSite) -> None:
     assert terminal.run("status").exit_code == cli.EXIT_LOGIN_REQUIRED
 
 
+@pytest.mark.parametrize("domain", ["", "; Domain=ensap.gouv.fr", "; Domain=.gouv.fr"])
+def test_session_reprise_selon_le_domaine_du_cookie(
+    terminal: Terminal, site: FakeSite, domain: str
+) -> None:
+    """Régression du 2026-12-30 : cookie perdu entre « login » et « list »."""
+    site.cookie_domain = domain
+    assert terminal.login().exit_code == 0
+
+    # Deux commandes : la session doit aussi survivre à son réenregistrement.
+    for _ in range(2):
+        result = terminal.run("list", "--year", "2024")
+        assert result.exit_code == 0, result.output
+
+
 def test_connexion_deja_ouverte(terminal: Terminal, site: FakeSite) -> None:
     terminal.login()
     assert terminal.run("login").exit_code == 0

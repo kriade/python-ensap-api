@@ -24,8 +24,7 @@ from ensap.errors import (
 )
 from ensap.models import Captcha, Document
 
-DOMAIN = "ensap.gouv.fr"
-BASE_URL = f"https://{DOMAIN}"
+BASE_URL = "https://ensap.gouv.fr"
 LOGIN_SUCCESS = 60
 # La préparation d'un PDF par le site peut dépasser 30 secondes.
 DOWNLOAD_TIMEOUT = httpx.Timeout(30, read=120)
@@ -45,6 +44,7 @@ _YEARS = TypeAdapter(list[int])
 class Cookie(TypedDict):
     name: str
     value: str
+    domain: str
     path: str
 
 
@@ -70,7 +70,7 @@ class EnsapClient:
             transport=transport,
         )
         for cookie in cookies or []:
-            self._http.cookies.set(cookie["name"], cookie["value"], DOMAIN, cookie["path"])
+            self._http.cookies.set(**cookie)
         self._logged_in = bool(cookies)
 
     def __enter__(self) -> Self:
@@ -96,9 +96,10 @@ class EnsapClient:
     def export_cookies(self) -> list[Cookie]:
         """Cookies de session. Ils donnent accès au compte : à garder secrets."""
         return [
-            Cookie(name=cookie.name, value=cookie.value, path=cookie.path)
+            # Le domaine est conservé tel quel : le site peut le déclarer avec un point initial.
+            Cookie(name=cookie.name, value=cookie.value, domain=cookie.domain, path=cookie.path)
             for cookie in self._http.cookies.jar
-            if cookie.value and cookie.domain == DOMAIN
+            if cookie.value
         ]
 
     def get_captcha(self) -> Captcha:

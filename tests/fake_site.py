@@ -50,6 +50,7 @@ class FakeSite:
         self.requests: list[httpx.Request] = []
         self.overrides: dict[str, Handler] = {}
         self.logged_in = False
+        self.cookie_domain = "; Domain=ensap.gouv.fr"
         self.captcha_image = b"\x89PNG fictif"
 
     def reply(self, path: str, response: httpx.Response) -> None:
@@ -88,7 +89,7 @@ class FakeSite:
         if json.loads(request.content) != expected:
             return httpx.Response(200, json={"code": 61})
         self.logged_in = True
-        cookie = {"Set-Cookie": "lemonap=fictif; Path=/; Secure; HttpOnly"}
+        cookie = {"Set-Cookie": "lemonap=fictif; Path=/; Secure; HttpOnly" + self.cookie_domain}
         return httpx.Response(200, json={"code": 60}, headers=cookie)
 
     def _private(self, request: httpx.Request) -> httpx.Response:
