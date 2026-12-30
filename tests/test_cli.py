@@ -10,7 +10,7 @@ from fake_site import raw_document as raw
 from test_captcha import transparent_png
 from typer.testing import CliRunner, Result
 
-from ensap import EnsapClient, cli
+from ensap import EnsapClient, cli, service
 from ensap.session import SessionStore
 
 UUID = "1a2b3c4d-0000-4000-8000-000000000001"
@@ -38,7 +38,7 @@ def terminal(site: FakeSite, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         "platformdirs.user_state_path", lambda *_args, **_options: tmp_path / "state"
     )
     monkeypatch.setattr(
-        cli, "EnsapClient", lambda **options: EnsapClient(httpx.MockTransport(site), **options)
+        service, "new_client", lambda cookies=None: EnsapClient(httpx.MockTransport(site), cookies)
     )
     monkeypatch.setattr(cli, "is_interactive", lambda: True)
     monkeypatch.setattr("getpass.getpass", lambda _prompt: PASSWORD)
@@ -194,8 +194,8 @@ def test_incident_arrete_apres_trois_echecs(terminal: Terminal, site: FakeSite) 
     result = terminal.run("sync", "--json")
 
     assert result.exit_code == cli.EXIT_UNAVAILABLE
-    assert len(json.loads(result.stdout)["failed"]) == cli.MAX_CONSECUTIVE_FAILURES
-    assert site.paths().count(DOWNLOAD) == cli.MAX_CONSECUTIVE_FAILURES
+    assert len(json.loads(result.stdout)["failed"]) == service.MAX_CONSECUTIVE_FAILURES
+    assert site.paths().count(DOWNLOAD) == service.MAX_CONSECUTIVE_FAILURES
 
 
 def by_year(site: FakeSite, documents: dict[int, list[dict[str, Any]]]) -> None:

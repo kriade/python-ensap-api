@@ -122,18 +122,20 @@ documents et la lecture des bulletins (licence MIT).
 - `ensap login`, `logout`, `status`, `list`, `sync` (documents manquants, avec filtres), `download` (par identifiant).
 - Session gardée dans un fichier privé, identique sur tous les systèmes. Pas de trousseau.
 - Captcha ouvert dans la visionneuse du système, sinon dessiné en braille dans le terminal (secours).
-- **Réalisé le 2026-12-29**, sauf validation réelle. Tests passés sous macOS et Linux ; sous Windows, seuls le typage
+- **Réalisé, et validé en réel par le propriétaire du compte le 2026-12-30** : connexion, liste, téléchargement, second
+  `sync` sans retéléchargement, y compris après reconnexion. Tests passés sous macOS et Linux ; sous Windows, seuls le typage
   et la disponibilité des paquets sont vérifiés, la CI reste à lancer.
 - La durée réelle d'une session se relève avec `ensap status`.
 
 ### Phase 4 : usage par les LLM
-- `AGENTS.md` : source commune (architecture, commandes, règles de sécurité). `CLAUDE.md` court qui l'importe.
-- `.claude/settings.json` : tests et lint autorisés, lecture des secrets et des PDF refusée par défaut.
-- Deux skills : `ensap-documents` (utiliser la CLI) et `ensap-api-check` (comparer le client web public à nos endpoints).
-- Un sous-agent en lecture seule pour l'analyse du client web, dont les fichiers volumineux encombrent le contexte.
-- Serveur MCP local optionnel : `status`, `list`, `download`. Il n'expose ni connexion ni mot de passe.
-- Le contenu des bulletins (NIR, IBAN, salaire) n'est transmis à un modèle que sur demande explicite, NIR et IBAN masqués.
-- **Fini quand** Claude et un autre agent listent et téléchargent un document sans voir de secret.
+- `AGENTS.md` : source commune à tous les agents. `CLAUDE.md` l'importe et n'ajoute que le propre à Claude Code.
+- `.claude/settings.json` : contrôles et lecture seule autorisés ; connexion, PDF et fichier de session refusés.
+- Skills `ensap-documents` (utiliser la CLI) et `ensap-api-check` (script comparant le site public à nos attentes).
+- Sous-agent `ensap-web-analyst`, en cas d'écart seulement : les fichiers du site encombreraient le contexte.
+- Serveur MCP local (`ensap mcp`, option `mcp`) : état, liste, téléchargement. Dossier fixé au lancement, 12 documents au
+  plus par appel, ni connexion ni contenu des PDF.
+- **Réalisé le 2026-12-30.** Reste à essayer dans un assistant réel. La lecture du contenu relève de la phase 5, avec
+  NIR et IBAN masqués.
 
 ### Phase 5 : extensions, selon le besoin
 - Pensions, titres de pension, documents employeur.

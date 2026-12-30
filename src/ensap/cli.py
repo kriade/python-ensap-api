@@ -16,23 +16,19 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, Any, NoReturn
 
-import platformdirs
 import typer
 
 from ensap import captcha as captcha_view
-from ensap.client import EnsapClient
+from ensap import service
 from ensap.dates import previous_month
 from ensap.errors import EnsapError, ServiceUnavailableError, SessionExpiredError
-from ensap.models import Document, DocumentType
+from ensap.models import DocumentType
 from ensap.session import SessionStore
-from ensap.storage import document_path, save_document
 
 EXIT_ERROR = 1
 EXIT_USAGE = 2
 EXIT_LOGIN_REQUIRED = 3
 EXIT_UNAVAILABLE = 4
-# Chaque échec peut prendre une minute : inutile d'insister pendant un incident.
-MAX_CONSECUTIVE_FAILURES = 3
 
 app = typer.Typer(
     help="Télécharge vos documents de rémunération depuis ensap.gouv.fr.",
@@ -73,103 +69,41 @@ def print_json(data: Any) -> None:
 def handle_errors() -> Iterator[None]:
     try:
         yield
-    except SessionExpiredError:
-        SessionStore().clear()
-        fail("Session absente ou expirée. Lancez : ensap login", EXIT_LOGIN_REQUIRED)
+    except SessionExpiredError as error:
+        fail(str(error), EXIT_LOGIN_REQUIRED)
     except ServiceUnavailableError as error:
         fail(f"{error} Réessayez plus tard.", EXIT_UNAVAILABLE)
     except (EnsapError, OSError) as error:
         fail(str(error), EXIT_ERROR)
 
 
-@contextmanager
-def open_session() -> Iterator[EnsapClient]:
-    """Client utilisant la session enregistrée, tenue à jour après usage."""
-    store = SessionStore()
-    with handle_errors():
-        session = store.load()
-        if session is None:
-            raise SessionExpiredError
-        client = EnsapClient(cookies=session.cookies)
-        try:
-            yield client
-            store.save(client.export_cookies(), session.opened_at)
-        finally:
-            client.close()
+def period(year: int | None, month: int | None, last_month: bool) -> tuple[int | None, int | None]:
+    if not last_month:
+        return year, month
+    if year is not None or month is not None:
+        fail("--last-month ne se combine pas avec --year ou --month.", EXIT_USAGE)
+    return previous_month(date.today())
 
 
-def select(
-    client: EnsapClient,
-    year: int | None,
-    month: int | None,
-    kind: DocumentType | None,
-    last_month: bool,
-) -> list[Document]:
-    if last_month:
-        if year is not None or month is not None:
-            fail("--last-month ne se combine pas avec --year ou --month.", EXIT_USAGE)
-        year, month = previous_month(date.today())
-    documents = [
-        document
-        for current in client.list_years()
-        if year is None or current == year
-        for document in client.list_documents(current)
-        if (month is None or document.month == month) and (kind is None or document.type is kind)
-    ]
-    return sorted(documents, key=lambda d: (d.year, d.month or 0, d.type, d.uuid))
-
-
-def fetch(
-    client: EnsapClient,
-    documents: list[Document],
-    folder: Path | None,
-    dry_run: bool,
-    as_json: bool,
-) -> None:
-    """Télécharge les documents absents du dossier et rend compte du résultat."""
-    target = (folder or platformdirs.user_documents_path() / "ensap").expanduser()
-    missing = [d for d in documents if not document_path(d, target).exists()]
-    skipped = len(documents) - len(missing)
-    downloaded: list[str] = []
-    failed: list[str] = []
-    consecutive = 0
-
-    for number, document in enumerate(missing, start=1):
-        path = document_path(document, target)
-        if dry_run:
-            if not as_json:
-                typer.echo(path)
-            continue
-        info(f"[{number}/{len(missing)}] {path.name}")
-        try:
-            save_document(document, client.download(document), target)
-        except ServiceUnavailableError as error:
-            info(f"  échec : {error}")
-            failed.append(str(document.uuid))
-            consecutive += 1
-            if consecutive == MAX_CONSECUTIVE_FAILURES:
-                info("Trop d'échecs à la suite, arrêt.")
-                break
-            continue
-        consecutive = 0
-        downloaded.append(str(path))
-        if not as_json:
-            typer.echo(path)
-
+def report(result: service.FetchResult, dry_run: bool, as_json: bool) -> None:
     if as_json:
         print_json(
             {
-                "folder": str(target),
+                "folder": str(result.folder),
                 "dry_run": dry_run,
-                "to_download": [str(document_path(d, target)) for d in missing],
-                "downloaded": downloaded,
-                "already_present": skipped,
-                "failed": failed,
+                "to_download": [str(path) for path in result.missing],
+                "downloaded": [str(path) for path in result.downloaded],
+                "already_present": result.already_present,
+                "failed": result.failed,
             }
         )
-    verb = f"{len(missing)} à télécharger" if dry_run else f"{len(downloaded)} téléchargé(s)"
-    info(f"{verb}, {skipped} déjà présent(s), {len(failed)} en échec.")
-    if failed:
+    else:
+        for path in result.missing if dry_run else result.downloaded:
+            typer.echo(path)
+    done = f"{len(result.missing)} à télécharger" if dry_run else None
+    done = done or f"{len(result.downloaded)} téléchargé(s)"
+    info(f"{done}, {result.already_present} déjà présent(s), {len(result.failed)} en échec.")
+    if result.failed:
         raise typer.Exit(EXIT_UNAVAILABLE)
 
 
@@ -209,7 +143,7 @@ def login(
     with handle_errors():
         session = store.load()
         if session and not force:
-            current = EnsapClient(cookies=session.cookies)
+            current = service.new_client(session.cookies)
             try:
                 active = current.is_session_active()
             finally:
@@ -218,7 +152,7 @@ def login(
                 info("Une session est déjà ouverte (--force pour la remplacer).")
                 return
 
-        client = EnsapClient()
+        client = service.new_client()
         try:
             identifier: str = typer.prompt("Numéro de sécurité sociale (15 caractères)", err=True)
             password = getpass.getpass("Mot de passe ENSAP (non affiché) : ")
@@ -249,7 +183,7 @@ def logout() -> None:
         info("Aucune session enregistrée.")
         return
     with handle_errors():
-        client = EnsapClient(cookies=session.cookies)
+        client = service.new_client(session.cookies)
         try:
             client.logout()
         finally:
@@ -265,7 +199,7 @@ def status(as_json: JsonOption = False) -> None:
     active = False
     if session:
         with handle_errors():
-            client = EnsapClient(cookies=session.cookies)
+            client = service.new_client(session.cookies)
             try:
                 active = client.is_session_active()
             finally:
@@ -295,25 +229,15 @@ def list_command(
     as_json: JsonOption = False,
 ) -> None:
     """Liste les documents disponibles."""
-    with open_session() as client:
-        documents = select(client, year, month, kind, last_month)
+    year, month = period(year, month, last_month)
+    with handle_errors(), service.open_session() as client:
+        documents = service.select(client, year, month, kind)
     if as_json:
-        print_json(
-            [
-                {
-                    "id": str(d.uuid),
-                    "year": d.year,
-                    "month": d.month,
-                    "type": d.type.value,
-                    "label": d.label,
-                }
-                for d in documents
-            ]
-        )
+        print_json([service.summarize(d) for d in documents])
         return
     for d in documents:
-        period = f"{d.year}-{d.month:02d}" if d.month else f"{d.year}   "
-        typer.echo(f"{d.uuid.hex[:8]}  {period}  {d.type.value:<20}{d.label}")
+        when = f"{d.year}-{d.month:02d}" if d.month else f"{d.year}   "
+        typer.echo(f"{d.uuid.hex[:8]}  {when}  {d.type.value:<20}{d.label}")
     info(f"{len(documents)} document(s).")
 
 
@@ -330,8 +254,12 @@ def sync(
     as_json: JsonOption = False,
 ) -> None:
     """Télécharge les documents qui manquent dans le dossier."""
-    with open_session() as client:
-        fetch(client, select(client, year, month, kind, last_month), folder, dry_run, as_json)
+    year, month = period(year, month, last_month)
+    with handle_errors(), service.open_session() as client:
+        documents = service.select(client, year, month, kind)
+        target = folder or service.default_folder()
+        result = service.fetch(client, documents, target, dry_run=dry_run, notify=info)
+    report(result, dry_run, as_json)
 
 
 @app.command()
@@ -341,18 +269,25 @@ def download(
     as_json: JsonOption = False,
 ) -> None:
     """Télécharge des documents précis."""
-    wanted = {value.replace("-", "").lower() for value in ids}
-    if any(len(value) < 8 for value in wanted):
-        fail("Un identifiant comporte au moins 8 caractères.", EXIT_USAGE)
-    with open_session() as client:
-        documents = select(client, None, None, None, False)
-        chosen: dict[str, Document] = {}
-        for value in wanted:
-            matches = [d for d in documents if d.uuid.hex.startswith(value)]
-            if len(matches) != 1:
-                fail(f"Identifiant introuvable ou ambigu : {value}", EXIT_ERROR)
-            chosen[matches[0].uuid.hex] = matches[0]
-        fetch(client, list(chosen.values()), folder, False, as_json)
+    with handle_errors(), service.open_session() as client:
+        try:
+            documents = service.find(client, ids)
+        except ValueError as error:
+            fail(str(error), EXIT_USAGE)
+        result = service.fetch(client, documents, folder or service.default_folder(), notify=info)
+    report(result, False, as_json)
+
+
+@app.command()
+def mcp(folder: FolderOption = None) -> None:
+    """Lance le serveur MCP local, pour les assistants sans terminal."""
+    try:
+        from ensap.mcp_server import build_server
+    except ModuleNotFoundError as error:
+        if error.name != "mcp":
+            raise
+        fail("Module MCP absent. Installez l'option « mcp » : uv sync --extra mcp", EXIT_ERROR)
+    build_server(folder or service.default_folder()).run("stdio")
 
 
 def show_version(value: bool) -> None:

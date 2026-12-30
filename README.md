@@ -11,8 +11,7 @@ The set is made in Python ​​and allows you to authenticate on the site and a
 
 ## Status
 
-⚠️ Modernisation in progress. Login and document listing were validated against the current website (v12) on 2026-12-29.
-**PDF download is not validated yet**, because of an outage on the ENSAP side that day.
+Working against the current website (v12.0.1): login, listing and PDF download were validated on 2026-12-30 on macOS.
 See the [audit and plan](docs/PLAN.md) (in French).
 
 ENSAP requires a captcha: you type it yourself at each login. The site locks access after 3 failed logins.
@@ -62,6 +61,27 @@ with EnsapClient() as client:  # logs out automatically
     for document in client.list_documents(2026):
         save_document(document, client.download(document), Path("documents"))
 ```
+
+## Use with an AI assistant
+
+You always log in yourself with `uv run ensap login`. Assistants never need your number, password or captcha.
+
+- **Coding agents** (Claude Code, Codex, Cursor...): open this folder. They read `AGENTS.md` and use the `ensap` command.
+- **Assistants without a terminal** (Claude Desktop and other MCP clients): add this local server to their configuration.
+
+```json
+{
+  "mcpServers": {
+    "ensap": {
+      "command": "uv",
+      "args": ["--directory", "/path/to/python-ensap-api", "run", "--extra", "mcp", "ensap", "mcp"]
+    }
+  }
+}
+```
+
+The server can check the session, list documents and download them to your folder. It never returns the content of a
+PDF, but the list itself (periods, types, labels) is sent to the assistant.
 
 ### Migrating from `Connector`
 

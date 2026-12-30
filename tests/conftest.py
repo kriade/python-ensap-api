@@ -13,10 +13,18 @@ from ensap import EnsapClient
 
 @pytest.fixture(autouse=True)
 def reseau_interdit(monkeypatch: pytest.MonkeyPatch) -> None:
+    connect = socket.socket.connect
+
+    def local_seulement(self: socket.socket, address: Any) -> None:
+        # Sous Windows, asyncio se connecte à lui-même par l'adresse locale.
+        if not isinstance(address, tuple) or address[0] not in ("127.0.0.1", "::1"):
+            pytest.fail("Un test a tenté d'accéder au réseau.")
+        connect(self, address)
+
     def refuser(*_args: Any, **_kwargs: Any) -> NoReturn:
         pytest.fail("Un test a tenté d'accéder au réseau.")
 
-    monkeypatch.setattr(socket.socket, "connect", refuser)
+    monkeypatch.setattr(socket.socket, "connect", local_seulement)
     monkeypatch.setattr(socket, "getaddrinfo", refuser)
 
 
