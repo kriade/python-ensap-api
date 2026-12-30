@@ -41,15 +41,45 @@ uv run ensap status
 uv run ensap logout
 ```
 
-Files go to `Documents/ensap`, or to `--folder` / `ENSAP_FOLDER`. `list`, `sync`, `download` and `status` accept
-`--json`. Exit codes: 0 success, 1 error, 2 wrong usage, 3 login required, 4 site unavailable.
+`list`, `sync`, `download` and `status` accept `--json`. Exit codes: 0 success, 1 error, 2 wrong usage, 3 login required, 4 site unavailable.
 
 `login` opens the captcha in your image viewer. If that is not possible, it is drawn in the terminal.
 
 Your password is never stored. The session cookies are kept in a private file of your user profile until they expire
 or you run `ensap logout`: anyone who can read that file can access your account during that time.
 
-As a library:
+### Choosing the destination folder
+
+Files go to `Documents/ensap` by default. To change it for one command, use `--folder` (or `-f`):
+
+```sh
+uv run ensap sync --folder ~/Papers/payslips
+```
+
+To change it permanently, set the `ENSAP_FOLDER` environment variable, then open a new terminal:
+
+```sh
+# macOS (~/.zshrc) or Linux (~/.bashrc)
+export ENSAP_FOLDER="$HOME/Papers/payslips"
+```
+
+```powershell
+# Windows (PowerShell)
+setx ENSAP_FOLDER "$HOME\Documents\Payslips"
+```
+
+`--folder` takes precedence over `ENSAP_FOLDER`. `uv run ensap sync --dry-run` shows the full path of the missing files
+without downloading anything.
+
+- Only the main folder can be changed. Files are always stored as `2024/2024-01_bulletin_1a2b3c4d.pdf`, because these
+  names are used to recognise documents you already have.
+- If you change folder, move the year subfolders to the new one without renaming the files. Otherwise everything is
+  downloaded again.
+- Claude Code is only prevented from reading `Documents/ensap` and PDF files inside this project. If you use another
+  folder, add it to the `deny` list in `.claude/settings.json`.
+
+### As a library
+
 
 ```python
 from pathlib import Path
