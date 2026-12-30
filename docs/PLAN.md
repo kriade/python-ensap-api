@@ -117,22 +117,14 @@ documents et la lecture des bulletins (licence MIT).
   - le format réel de `libelle1`, d'où vient le mois, pour chaque type de document.
 
 ### Phase 3 : ligne de commande
-- Exigence du 2026-12-29 : PC sous Windows, macOS et Linux. Serveur sans écran : souhaité, non bloquant.
+- Périmètre : PC sous Windows, macOS et Linux, lancé à la main. Abandonnés pour l'instant (2026-12-30) : fonctionnement
+  sur serveur, téléchargement automatique, notifications et connexion par messagerie.
 - `ensap login`, `logout`, `status`, `list`, `sync` (documents manquants, avec filtres), `download` (par identifiant).
-- Session gardée dans un fichier privé, identique sur tous les systèmes. Pas de trousseau : absent des serveurs.
-- Captcha ouvert dans la visionneuse du système, sinon dessiné en braille dans le terminal.
+- Session gardée dans un fichier privé, identique sur tous les systèmes. Pas de trousseau.
+- Captcha ouvert dans la visionneuse du système, sinon dessiné en braille dans le terminal (secours).
 - **Réalisé le 2026-12-29**, sauf validation réelle. Tests passés sous macOS et Linux ; sous Windows, seuls le typage
   et la disponibilité des paquets sont vérifiés, la CI reste à lancer.
 - La durée réelle d'une session se relève avec `ensap status`.
-
-### Phase 3 bis : connexion à distance par Discord (proposée)
-- But : `ensap login --via discord` sur un serveur. Le bot envoie l'image, l'utilisateur répond, le script continue.
-- Un bot est nécessaire : un webhook ne sait pas lire les réponses. Message privé plutôt que canal partagé.
-- Seule la réponse de l'utilisateur autorisé (identifiant Discord configuré) au message du captcha est acceptée.
-- Seuls l'image et les caractères du captcha passent par Discord, jamais le NIR, le mot de passe ni un document.
-- NIR, mot de passe et jeton du bot : lus dans des fichiers secrets du serveur, à protéger comme le compte lui-même.
-- Délai d'attente limité, une seule tentative de connexion par exécution.
-- Interface commune « présenter un captcha, obtenir une réponse », pour ajouter ensuite Telegram ou autre.
 
 ### Phase 4 : usage par les LLM
 - `AGENTS.md` : source commune (architecture, commandes, règles de sécurité). `CLAUDE.md` court qui l'importe.

@@ -45,7 +45,7 @@ uv run ensap logout
 Files go to `Documents/ensap`, or to `--folder` / `ENSAP_FOLDER`. `list`, `sync`, `download` and `status` accept
 `--json`. Exit codes: 0 success, 1 error, 2 wrong usage, 3 login required, 4 site unavailable.
 
-`login` opens the captcha in your image viewer. Without a desktop (SSH, server) it is drawn in the terminal.
+`login` opens the captcha in your image viewer. If that is not possible, it is drawn in the terminal.
 
 Your password is never stored. The session cookies are kept in a private file of your user profile until they expire
 or you run `ensap logout`: anyone who can read that file can access your account during that time.
