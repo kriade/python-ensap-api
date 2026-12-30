@@ -132,10 +132,9 @@ documents et la lecture des bulletins (licence MIT).
 - `.claude/settings.json` : contrôles et lecture seule autorisés ; connexion, PDF et fichier de session refusés.
 - Skills `ensap-documents` (utiliser la CLI) et `ensap-api-check` (script comparant le site public à nos attentes).
 - Sous-agent `ensap-web-analyst`, en cas d'écart seulement : les fichiers du site encombreraient le contexte.
-- Serveur MCP local (`ensap mcp`, option `mcp`) : état, liste, téléchargement. Dossier fixé au lancement, 12 documents au
-  plus par appel, ni connexion ni contenu des PDF.
-- **Réalisé le 2026-12-30.** Reste à essayer dans un assistant réel. La lecture du contenu relève de la phase 5, avec
-  NIR et IBAN masqués.
+- Serveur MCP local : réalisé puis retiré le 2026-12-30. Il doublait la CLI, et la connexion exige de toute façon un
+  terminal. Code disponible dans le commit `ed30345`.
+- **Réalisé le 2026-12-30.** La lecture du contenu relève de la phase 5, avec NIR et IBAN masqués.
 
 ### Phase 5 : extensions, selon le besoin
 - Pensions, titres de pension, documents employeur.

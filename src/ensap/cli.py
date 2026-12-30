@@ -278,18 +278,6 @@ def download(
     report(result, False, as_json)
 
 
-@app.command()
-def mcp(folder: FolderOption = None) -> None:
-    """Lance le serveur MCP local, pour les assistants sans terminal."""
-    try:
-        from ensap.mcp_server import build_server
-    except ModuleNotFoundError as error:
-        if error.name != "mcp":
-            raise
-        fail("Module MCP absent. Installez l'option « mcp » : uv sync --extra mcp", EXIT_ERROR)
-    build_server(folder or service.default_folder()).run("stdio")
-
-
 def show_version(value: bool) -> None:
     if value:
         typer.echo(version("python-ensap-api"))

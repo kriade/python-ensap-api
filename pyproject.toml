@@ -14,15 +14,11 @@ dependencies = [
     "typer>=0.20",
 ]
 
-[project.optional-dependencies]
-mcp = ["mcp>=2.4,<3"]
-
 [project.scripts]
 ensap = "ensap.cli:main"
 
 [dependency-groups]
 dev = [
-    "python-ensap-api[mcp]",
     "mypy>=1.18",
     "pytest>=9",
     "ruff>=0.14",
@@ -56,6 +52,3 @@ testpaths = ["tests"]
 pythonpath = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
 xfail_strict = true
-
-[tool.uv.sources]
-python-ensap-api = { workspace = true }

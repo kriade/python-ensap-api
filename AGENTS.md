@@ -25,8 +25,8 @@ Avant de conclure une modification : ces trois contrôles doivent passer.
 | `storage.py` | Nom des fichiers, écriture atomique |
 | `session.py` | Cookies gardés entre deux commandes |
 | `captcha.py` | Affichage du captcha selon le système |
-| `service.py` | Opérations partagées par la CLI et le serveur MCP |
-| `cli.py`, `mcp_server.py` | Interfaces, sans logique métier |
+| `service.py` | Sélection et téléchargement, sans affichage |
+| `cli.py` | Commande `ensap`, sans logique métier |
 
 `tests/fake_site.py` imite le site. Toute nouvelle réponse observée en réel y est ajoutée, avec des données fictives.
 

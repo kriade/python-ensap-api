@@ -1,4 +1,4 @@
-"""Opérations communes à la ligne de commande et au serveur MCP."""
+"""Opérations sur la session et les documents, indépendantes de l'affichage."""
 
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager

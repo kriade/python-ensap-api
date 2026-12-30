@@ -66,22 +66,8 @@ with EnsapClient() as client:  # logs out automatically
 
 You always log in yourself with `uv run ensap login`. Assistants never need your number, password or captcha.
 
-- **Coding agents** (Claude Code, Codex, Cursor...): open this folder. They read `AGENTS.md` and use the `ensap` command.
-- **Assistants without a terminal** (Claude Desktop and other MCP clients): add this local server to their configuration.
-
-```json
-{
-  "mcpServers": {
-    "ensap": {
-      "command": "uv",
-      "args": ["--directory", "/path/to/python-ensap-api", "run", "--extra", "mcp", "ensap", "mcp"]
-    }
-  }
-}
-```
-
-The server can check the session, list documents and download them to your folder. It never returns the content of a
-PDF, but the list itself (periods, types, labels) is sent to the assistant.
+Open this folder in a coding agent (Claude Code, Codex, Cursor...): it reads `AGENTS.md` and uses the `ensap` command. The
+list of documents (periods, types, labels) is then sent to the assistant.
 
 ### Migrating from `Connector`
 
